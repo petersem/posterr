@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {igdbMetadata} from '../bridge/providers.mjs';
+test('IGDB summary is provider sourced, bounded and optional',()=>{assert.equal(igdbMetadata({id:1}).summary,null);assert.equal(igdbMetadata({id:1,summary:'  A verified\n summary.  '}).summary,'A verified summary.');assert.equal(igdbMetadata({id:1,summary:'x'.repeat(900)}).summary.length,600);});

@@ -1,0 +1,40 @@
+services:
+  reader:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      PS5_ONGOING_ACCESS_APPROVED: "yes"
+      PS5_CONTROL_DIR: /data/control
+    volumes:
+      - ps5-private:/data/private
+      - ps5-state:/data/state
+      - ps5-art:/data/art
+      - ps5-control:/data/control:ro
+  posterr:
+    build: ../..
+    ports:
+      - "${POSTERR_BIND_ADDRESS:-127.0.0.1}:${POSTERR_PORT:-9876}:3000"
+    restart: unless-stopped
+    environment:
+      NODE_OPTIONS: "--require /usr/src/app/integrations/ps5/posterr/register.js"
+      PS5_POSTERR_ENABLED: "1"
+      PS5_STATE_FILE: /ps5-state/state.json
+      PS5_ART_DIR: /ps5-art
+      PS5_CONTROL_DIR: /ps5-control
+      PS5_CONTROL_ORIGIN: "${POSTERR_ORIGIN:-http://127.0.0.1:9876}"
+    depends_on:
+      - reader
+    volumes:
+      - posterr-config:/usr/src/app/config
+      - ps5-state:/ps5-state:ro
+      - ps5-art:/ps5-art:ro
+      - ps5-control:/ps5-control
+volumes:
+  ps5-private:
+  ps5-state:
+  ps5-art:
+  ps5-control:
+  posterr-config:

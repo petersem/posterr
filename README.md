@@ -1,4 +1,6 @@
 # Posterr
+
+**This fork:** [PS5 Now Playing setup](integrations/ps5/README.md) · [Connect your PlayStation account](integrations/ps5/psn-setup.md)
 ## Media display software for Plex, Sonarr, Radarr, and Readarr. (Just like the display screens in movie theatre foyers)
 
 ![Docker Pulls](https://img.shields.io/docker/pulls/petersem/posterr) 

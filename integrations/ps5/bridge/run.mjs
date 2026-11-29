@@ -1,0 +1,22 @@
+import {config} from './config.mjs';
+import {CredentialStore} from './credentials.mjs';
+import {SonySession,guardSony} from './sony.mjs';
+import {Artwork} from './art.mjs';
+import {publish} from './state.mjs';
+import {Runner} from './runner.mjs';
+import path from 'node:path';
+import {GalleryService} from './gallery.mjs';
+import {GalleryCache} from './gallery-cache.mjs';
+import {ProviderHTTP} from './provider-network.mjs';
+import {ProviderSecrets,providerApproval} from './provider-secrets.mjs';
+import {SteamGridDB,IGDB} from './providers.mjs';
+if(process.env.PS5_ONGOING_ACCESS_APPROVED!=='yes'){process.stderr.write('Ongoing PlayStation access has not been enabled.\n');process.exit(2);}
+const c=config(),transport=globalThis.fetch;
+const store=new CredentialStore(c.privateDir),session=new SonySession(store),artwork=new Artwork({dir:c.artDir,mapFile:c.mapFile,transport});guardSony();
+const approved=providerApproval(),secrets=new ProviderSecrets(c.privateDir,{approved}),http=new ProviderHTTP({transport});
+const rawControlDir=process.env.PS5_CONTROL_DIR,controlDir=rawControlDir?path.resolve(rawControlDir):undefined;
+if(controlDir&&(!path.isAbsolute(rawControlDir)||[c.privateDir,c.stateDir,c.artDir].some(p=>controlDir===p||controlDir.startsWith(p+path.sep)||p.startsWith(controlDir+path.sep))))throw Error('Separate artwork control directory required');
+const gallery=new GalleryService({stateDir:c.stateDir,controlDir,cache:new GalleryCache({dir:c.artDir,transport}),providers:{steamgriddb:new SteamGridDB({http,secrets}),igdb:new IGDB({http,secrets})},approved,termsReviewed:process.env.PS5_SGDB_TERMS_REVIEWED==='yes'});
+const runner=new Runner({session,artwork,publish:async(s,a,t)=>{await publish(c.stateDir,s,a,t);void gallery.observe(s.state==='active'?s.game:null,a).catch(()=>{});}});
+await runner.start();process.stdout.write('PS5 presence service started. Authorization and account responses are never logged.\n');
+let stopping=false;async function stop(){if(stopping)return;stopping=true;await runner.stop();await gallery.close();process.exit(0);}process.on('SIGTERM',stop);process.on('SIGINT',stop);
