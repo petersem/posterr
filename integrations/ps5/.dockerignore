@@ -1,0 +1,8 @@
+*
+!package.json
+!package-lock.json
+!bridge/
+!bridge/*.mjs
+!posterr/
+!posterr/*.js
+!posterr/package.json
